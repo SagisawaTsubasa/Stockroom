@@ -426,12 +426,15 @@ class StockroomPanel extends HTMLElement {
   connectedCallback() {
     const root = this.shadowRoot;
     root.innerHTML = "";
-    // Shared design system (B 批期 3) first, page styles after: prefer the
-    // hub shell's versioned tokens when mounted as a shell tab, the vendored
-    // copy in standalone mode (FumihaLighting page pattern). tokens.css is a
-    // verbatim multi-repo sync file — keep the copies in lockstep.
+    // Shared design system (B 批期 3) first, page styles after: gate on the
+    // shell's criterion field — shellTokensHref exists ⇔ mounted as a shell
+    // tab (sole writer: the hub shell _boot); fall back to the vendored copy
+    // in standalone mode (FumihaLighting page pattern). tokensHref is a
+    // payload slot any page in the window can write — never a shell signal
+    // (SR-BLUCIAN-133 R1 [1]). tokens.css is a verbatim multi-repo sync
+    // file — keep the copies in lockstep.
     const tokensHref =
-      (window.FUMIHA && window.FUMIHA.tokensHref) ||
+      (window.FUMIHA && window.FUMIHA.shellTokensHref) ||
       `${STATIC_BASE}/tokens.css${MODULE_QUERY}`;
     root.append(
       el("link", { rel: "stylesheet", href: tokensHref }),

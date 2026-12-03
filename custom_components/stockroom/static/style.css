@@ -1,21 +1,13 @@
-/* Stockroom panel — themed with HA frontend CSS variables so dark/light
-   both work without extra media queries. Loaded into the shadow root via
-   <link rel="stylesheet"> from panel.js. */
-
-:host {
-  display: block;
-  height: 100%;
-  font-family: var(--paper-font-body1_-_font-family, inherit);
-  color: var(--primary-text-color);
-  background: var(--primary-background-color);
-}
-
-.srp-root {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 16px 16px 64px;
-  box-sizing: border-box;
-}
+/* Stockroom panel — page-specific layer over the shared design system.
+   tokens.css (linked before this file from panel.js) provides the fx-*/cx-*
+   shared components (fx-card / cx-btn / cx-chip / cx-tag / cx-table /
+   cx-metric / fx-dialog / fx-toast / fx-error / fx-empty) and the :host
+   contract; this file only keeps what tokens.css cannot cover: page layout
+   (top bar, item grid, slot chain, spool rows, scan upload), page controls
+   (warehouse chips, form fields) and semantic marker classes.
+   B 批期 3 (2026-12-04): shared components migrated to tokens.css; colors
+   ride the fx-* variables, which track HA theme variables with fallbacks —
+   dark/light keep working without extra media queries. */
 
 /* ---------- top bar ---------- */
 
@@ -23,9 +15,9 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--primary-background-color);
+  background: var(--fx-bg);
   padding: 12px 4px 8px;
-  border-bottom: 1px solid var(--divider-color);
+  border-bottom: 1px solid var(--fx-edge);
 }
 
 .srp-title-row {
@@ -35,18 +27,18 @@
   flex-wrap: wrap;
 }
 
+/* B lucian shell chrome: h1 weight 650 (fx-topbar h1 spec) */
 .srp-title {
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 650;
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
 }
 
-.srp-title ha-icon,
-.srp-title .material-icons {
-  color: var(--primary-color);
+.srp-title ha-icon {
+  color: var(--fx-accent);
 }
 
 .srp-tabs {
@@ -55,20 +47,27 @@
   margin-left: auto;
 }
 
+/* view tabs: B pill form (page control — the shell tab strip is fx-tab) */
 .srp-tab {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--secondary-text-color);
+  color: var(--fx-sub);
   font: inherit;
-  font-size: 14px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 5px 12px;
+  border-radius: 999px;
   cursor: pointer;
 }
 
+.srp-tab:hover {
+  color: var(--fx-txt);
+}
+
 .srp-tab.active {
-  background: var(--primary-color);
-  color: var(--text-primary-color, #fff);
+  background: color-mix(in srgb, var(--fx-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--fx-accent) 40%, transparent);
+  color: var(--fx-accent);
 }
 
 .srp-warehouse-row {
@@ -79,38 +78,33 @@
   flex-wrap: wrap;
 }
 
+/* warehouse/history filter controls: B pill form on real controls —
+ * cx-chip is the static badge, this is its interactive twin */
 .srp-chip {
-  border: 1px solid var(--divider-color);
-  background: var(--card-background-color);
-  color: var(--primary-text-color);
+  border: 1px solid var(--fx-edge);
+  background: var(--fx-panel);
+  color: var(--fx-txt);
   font: inherit;
-  font-size: 13px;
-  padding: 5px 12px;
-  border-radius: 14px;
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 3px 10px;
+  border-radius: 999px;
   cursor: pointer;
 }
 
 .srp-chip.active {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-  font-weight: 500;
+  border-color: color-mix(in srgb, var(--fx-accent) 40%, transparent);
+  color: var(--fx-accent);
 }
 
-/* ---------- shared ---------- */
+/* ---------- section heads / summary ---------- */
 
 .srp-summary {
   display: flex;
-  gap: 16px;
+  gap: 8px;
   align-items: center;
   margin: 14px 0 10px;
-  color: var(--secondary-text-color);
-  font-size: 13px;
   flex-wrap: wrap;
-}
-
-.srp-summary .srp-low-flag {
-  color: var(--error-color, #db4437);
-  font-weight: 500;
 }
 
 .srp-section-head {
@@ -121,72 +115,16 @@
 }
 
 .srp-section-head h2 {
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 600;
   margin: 0;
 }
 
-.srp-btn {
-  border: 1px solid var(--divider-color);
-  background: var(--card-background-color);
-  color: var(--primary-text-color);
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.srp-btn:hover {
-  filter: brightness(1.08);
-}
-
-.srp-btn.primary {
-  background: var(--primary-color);
-  border-color: var(--primary-color);
-  color: var(--text-primary-color, #fff);
-}
-
-.srp-btn.danger {
-  color: var(--error-color, #db4437);
-  border-color: var(--error-color, #db4437);
-}
-
-.srp-btn.small {
-  padding: 3px 9px;
-  font-size: 12px;
-  border-radius: 6px;
-}
-
-.srp-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.srp-card {
-  background: var(--card-background-color);
-  border-radius: 12px;
-  border: 1px solid var(--divider-color);
-  padding: 14px;
-  box-sizing: border-box;
-}
-
+/* small inline hint — block-level empty states use fx-empty from tokens */
 .srp-hint {
-  color: var(--secondary-text-color);
+  color: var(--fx-sub);
   font-size: 13px;
   margin: 14px 2px;
-}
-
-.srp-error-banner {
-  background: rgba(var(--rgb-error-color, 219, 68, 55), 0.12);
-  color: var(--error-color, #db4437);
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin: 12px 0;
-  font-size: 13px;
 }
 
 /* ---------- inventory grid ---------- */
@@ -197,6 +135,13 @@
   gap: 12px;
 }
 
+/* fx-card carries margin-bottom for flow layout; grid/list containers
+   space their children with gap instead */
+.srp-grid > .fx-card,
+.srp-scan-pending > .fx-card {
+  margin-bottom: 0;
+}
+
 .srp-item-card {
   position: relative;
   display: flex;
@@ -205,7 +150,7 @@
 }
 
 .srp-item-card.low {
-  border-color: var(--error-color, #db4437);
+  border-color: var(--fx-err);
 }
 
 .srp-item-head {
@@ -214,9 +159,8 @@
   gap: 8px;
 }
 
-.srp-item-head .material-icons,
 .srp-item-head ha-icon {
-  color: var(--secondary-text-color);
+  color: var(--fx-sub);
 }
 
 .srp-item-name {
@@ -228,21 +172,8 @@
   flex: 1;
 }
 
-.srp-item-qty {
-  font-size: 26px;
-  font-weight: 500;
-  line-height: 1.1;
-}
-
-.srp-item-qty small {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--secondary-text-color);
-  margin-left: 3px;
-}
-
 .srp-item-meta {
-  color: var(--secondary-text-color);
+  color: var(--fx-sub);
   font-size: 12px;
   min-height: 15px;
   overflow: hidden;
@@ -257,22 +188,26 @@
   flex-wrap: wrap;
 }
 
+/* dense card actions: tokens cx-btn ships one size, cards need the small one */
+.cx-btn.small {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+/* low-stock pill: cx-chip tone-err carries the look, this pins the corner */
 .srp-low-badge {
   position: absolute;
   top: 10px;
   right: 10px;
-  background: var(--error-color, #db4437);
-  color: #fff;
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 10px;
+}
+
+/* print-params saved marker (on cx-btn) */
+.srp-params-set {
+  color: var(--fx-accent);
+  border-color: color-mix(in srgb, var(--fx-accent) 45%, transparent);
 }
 
 /* ---------- filter slots ---------- */
-
-.srp-group-card {
-  margin-bottom: 14px;
-}
 
 .srp-group-head {
   display: flex;
@@ -283,26 +218,20 @@
 
 .srp-group-name {
   font-size: 15px;
-  font-weight: 500;
-}
-
-.srp-mode-badge {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15);
-  color: var(--primary-color);
-}
-
-.srp-mode-badge.manual {
-  background: rgba(var(--rgb-secondary-text-color, 128, 128, 128), 0.15);
-  color: var(--secondary-text-color);
+  font-weight: 600;
 }
 
 .srp-group-actions {
   margin-left: auto;
   display: flex;
   gap: 6px;
+}
+
+/* accent tone for tracked-mode chips/tags (tokens tones are ok/warn/err) */
+.srp-accent {
+  color: var(--fx-accent);
+  border-color: color-mix(in srgb, var(--fx-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--fx-accent) 12%, transparent);
 }
 
 .srp-slot-chain {
@@ -317,7 +246,7 @@
 .srp-slot {
   flex: 1;
   min-width: 150px;
-  border: 1px solid var(--divider-color);
+  border: 1px solid var(--fx-edge);
   border-radius: 10px;
   padding: 10px;
   display: flex;
@@ -328,7 +257,7 @@
 
 .srp-slot-arrow {
   align-self: center;
-  color: var(--secondary-text-color);
+  color: var(--fx-sub);
   font-size: 18px;
 }
 
@@ -338,23 +267,11 @@
   gap: 6px;
 }
 
-.srp-level-badge {
-  background: var(--secondary-background-color, rgba(128, 128, 128, 0.15));
-  border-radius: 6px;
-  font-size: 12px;
-  padding: 1px 7px;
-  color: var(--secondary-text-color);
-}
-
-.srp-life {
-  font-size: 22px;
-  font-weight: 500;
-}
-
-.srp-life.good { color: var(--success-color, #4caf50); }
-.srp-life.warn { color: var(--warning-color, #ff9800); }
-.srp-life.bad  { color: var(--error-color, #db4437); }
-.srp-life.none { color: var(--secondary-text-color); }
+/* life % tones ride the cx-metric .v numeral */
+.srp-life.good { color: var(--fx-ok); }
+.srp-life.warn { color: var(--fx-warn); }
+.srp-life.bad  { color: var(--fx-err); }
+.srp-life.none { color: var(--fx-sub); }
 
 .srp-slot-item {
   font-size: 13px;
@@ -365,10 +282,10 @@
 
 .srp-slot-stock {
   font-size: 12px;
-  color: var(--secondary-text-color);
+  color: var(--fx-sub);
 }
 
-.srp-slot-stock.danger { color: var(--error-color, #db4437); }
+.srp-slot-stock.danger { color: var(--fx-err); }
 
 .srp-slot-actions {
   display: flex;
@@ -376,85 +293,34 @@
   margin-top: auto;
 }
 
-/* ---------- history table ---------- */
+/* ---------- history ---------- */
 
-.srp-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  background: var(--card-background-color);
-  border: 1px solid var(--divider-color);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.srp-table th,
-.srp-table td {
-  text-align: left;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--divider-color);
-}
-
-.srp-table th {
-  color: var(--secondary-text-color);
-  font-weight: 500;
-  font-size: 12px;
-  background: var(--secondary-background-color, rgba(128, 128, 128, 0.06));
-}
-
-.srp-table tr:last-child td { border-bottom: none; }
-
-.srp-mode-tag {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 10px;
-}
-
-.srp-mode-tag.flt {
-  background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.15);
-  color: var(--primary-color);
-}
-
-.srp-mode-tag.manual {
-  background: rgba(var(--rgb-secondary-text-color, 128, 128, 128), 0.15);
-  color: var(--secondary-text-color);
+/* table header un-stuck: this page has its own sticky top bar at the same
+   offset (top:0) and would cover the cx-table sticky header */
+.srp-history-card .cx-table th {
+  position: static;
 }
 
 /* ---------- dialogs ---------- */
 
 .srp-dialog {
-  border: 1px solid var(--divider-color);
-  border-radius: 14px;
-  background: var(--card-background-color);
-  color: var(--primary-text-color);
-  padding: 0;
   min-width: 320px;
   max-width: min(560px, 92vw);
 }
 
-.srp-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.5);
-}
-
 .srp-dialog-body {
-  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.srp-dialog h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 500;
 }
 
 .srp-dialog-foot {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--divider-color);
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--fx-edge);
 }
 
 .srp-field {
@@ -465,7 +331,7 @@
 
 .srp-field > label {
   font-size: 12px;
-  color: var(--secondary-text-color);
+  color: var(--fx-sub);
 }
 
 .srp-field input,
@@ -474,9 +340,9 @@
   font-size: 14px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid var(--divider-color);
-  background: var(--primary-background-color);
-  color: var(--primary-text-color);
+  border: 1px solid var(--fx-edge);
+  background: var(--fx-bg);
+  color: var(--fx-txt);
   box-sizing: border-box;
 }
 
@@ -493,33 +359,11 @@
   gap: 8px;
 }
 
-.srp-slot-bind-row .srp-level-badge { flex-shrink: 0; }
+.srp-slot-bind-row .cx-tag { flex-shrink: 0; }
 
 .srp-slot-bind-row select { flex: 1; }
 
-/* ---------- toast ---------- */
-
-.srp-toast {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  background: var(--secondary-background-color, #333);
-  color: var(--primary-text-color, #fff);
-  padding: 10px 18px;
-  border-radius: 10px;
-  font-size: 13px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  z-index: 50;
-  max-width: 80vw;
-}
-
-.srp-toast.error {
-  background: var(--error-color, #db4437);
-  color: #fff;
-}
-
-/* ---------------- V0.4.0: group editor & scan tab ---------------- */
+/* ---------------- group editor & scan tab (page pieces) ---------------- */
 
 .srp-source-fields {
   display: flex;
@@ -527,7 +371,7 @@
   gap: 8px;
   padding: 8px 10px;
   margin-top: -4px;
-  border: 1px dashed var(--divider-color, #444);
+  border: 1px dashed var(--fx-edge);
   border-radius: 8px;
 }
 
@@ -537,7 +381,7 @@
   gap: 6px;
   padding: 8px 10px;
   margin-bottom: 8px;
-  border: 1px solid var(--divider-color, #333);
+  border: 1px solid var(--fx-edge);
   border-radius: 8px;
   position: relative;
 }
@@ -576,11 +420,7 @@
   max-height: 180px;
   border-radius: 8px;
   object-fit: contain;
-  border: 1px solid var(--divider-color, #333);
-}
-
-.srp-scan-setup {
-  padding: 18px;
+  border: 1px solid var(--fx-edge);
 }
 
 .srp-scan-pending {
@@ -594,7 +434,6 @@
   gap: 10px;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
 }
 
 .srp-scan-item-main {
@@ -617,7 +456,7 @@
 /* 识别原文折叠块（OCR 裸 lines，默认折叠省空间） */
 .srp-scan-ocr-raw {
   font-size: 12px;
-  color: var(--secondary-text-color);
+  color: var(--fx-sub);
   min-width: 0;
 }
 
@@ -632,13 +471,12 @@
   margin-top: 4px;
 }
 
-/* ---------------- V0.4.1: bambu spool sync block ---------------- */
+/* ---------------- bambu spool sync block ---------------- */
 
 .srp-spool-block {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 12px;
 }
 
 .srp-spool-row {
@@ -652,7 +490,7 @@
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  border: 1px solid var(--divider-color, #444);
+  border: 1px solid color-mix(in srgb, var(--fx-txt) 25%, transparent);
   flex-shrink: 0;
 }
 
@@ -673,15 +511,6 @@
 }
 
 .srp-spool-bound {
-  color: var(--success-color, #4caf50);
+  color: var(--fx-ok);
   white-space: nowrap;
-}
-
-.srp-spool-swatch {
-  border: 1px solid rgba(0, 0, 0, 0.25);
-}
-
-.srp-params-set {
-  color: var(--primary-color);
-  border-color: var(--primary-color);
 }

@@ -1,0 +1,625 @@
+/* ==========================================================================
+   Fumiha Hub — design tokens + shared component classes.
+
+   Loaded inside each page's shadow root via <link rel="stylesheet">.
+   Structural tokens ride on HA theme variables (hardcoded fallbacks, same
+   pattern as the WHA panel) so the shell follows the user's theme and dark
+   mode automatically — deliberately NOT the Codex fixed dark palette.
+
+   Naming: fx-* = structural tokens + shell chrome; cx-* = shared component
+   classes (port of the Codex tokens.css component layer). Pages use the
+   cx-* classes plus the fx-page/fx-body structural wrappers; only the shell
+   uses the fx-shell* chrome. This file ships as a verbatim copy in two
+   repos (FumihaHub shell + FumihaLighting standalone fallback, FXH R1 #3) —
+   keep both sides in sync (see the checklist at the .cx-note block).
+
+   Contrast note: semantic colors use HA's theme-adjusted --success-color /
+   --warning-color / --error-color where available; the hardcoded fallbacks
+   are tuned for white backgrounds and are re-checked against dark themes
+   during the visual pass (L3).
+
+   B lucian visual language pass (2026-12-04, 文羽面板 B 批步 0.1): outlined
+   cards (16px radius, 1px 14% ink border, no shadow), pill badges (999px /
+   weight 650), heavier metric numerals (26px/750) + 12px labels, shell
+   chrome weight bump, and the cx-legend-grad continuous legend class.
+   HA theme-variable contract and the dual-theme mechanism are untouched.
+   fx-error / fx-dialog keep 10px radius (not in the step-0.1 scope list —
+   revisit if the family review flags them).
+   ========================================================================== */
+
+/* Tokens land on :host (shadow trees — production) and on body (document —
+ * mockup pages). Inside a shadow root the body selector matches nothing,
+ * so the dual selector is side-effect free. */
+:host,
+body {
+  /* surfaces */
+  --fx-bg: var(--primary-background-color, #f2f4f7);
+  --fx-panel: var(--card-background-color, #ffffff);
+  --fx-raise: var(--secondary-background-color, #e8ecf1);
+  --fx-edge: var(--divider-color, #d9dee5);
+
+  /* text */
+  --fx-txt: var(--primary-text-color, #1f2933);
+  --fx-sub: var(--secondary-text-color, #61707d);
+
+  /* accent + semantics */
+  --fx-accent: var(--primary-color, #00778b);
+  --fx-ok: var(--success-color, #2e7d32);
+  --fx-warn: var(--warning-color, #9a6b00);
+  --fx-err: var(--error-color, #c62828);
+  --fx-err-text: var(--error-color, #b3261e);
+
+  /* type */
+  --fx-mono: "Cascadia Mono", Consolas, "JetBrains Mono", ui-monospace, monospace;
+  --fx-sans: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+
+  display: block;
+  /* Height follows the panel container (HA's custom-panel slot is viewport
+   * minus the top bar — 100vh would overflow by exactly that much, see
+   * the two baseline panels' :host{height:100%}). For page elements whose
+   * parent is auto-height this resolves to auto, which is intended.
+   * (FXH-F-006) */
+  height: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  font-family: var(--fx-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fx-txt);
+  background: var(--fx-bg);
+}
+
+:host *,
+body * {
+  box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------------------
+   Shell chrome (only the fumiha-hub-panel element uses these)
+   -------------------------------------------------------------------------- */
+
+.fx-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* A1 橡皮筋阻断（用户反馈 2026-11-15：手机上标签栏可上下拖动、松手
+     归位）：壳精确满高永不超高，document 级 overscroll 弹性唯一来源是
+     滚动链上抛——shell 与 .fx-tabs 双向设 overscroll-behavior:none 掐断
+     链路；页面元素侧由 _mount() inline overscrollBehavior:contain 收口 */
+  overscroll-behavior: none;
+}
+
+.fx-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  background: var(--fx-panel);
+  border-bottom: 1px solid var(--fx-edge);
+  flex: none;
+}
+
+.fx-topbar h1 {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 0;
+  letter-spacing: 0.2px;
+}
+
+.fx-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--fx-mono);
+  font-size: 11px;
+  color: var(--fx-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 8px status lamp; `err` gets a static double ring so state is never carried
+   by animation alone (reduced-motion safe, Codex a11y lesson). */
+.fx-lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fx-sub);
+  flex: none;
+  position: relative;
+}
+
+.fx-lamp.ok {
+  background: var(--fx-ok);
+}
+
+.fx-lamp.err {
+  background: var(--fx-err);
+}
+
+.fx-lamp.err::before,
+.fx-lamp.err::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--fx-err);
+}
+
+.fx-lamp.err::after {
+  inset: -8px;
+  opacity: 0.4;
+}
+
+.fx-lamp.warn {
+  background: var(--fx-warn);
+}
+
+@keyframes fx-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.fx-lamp.breath {
+  animation: fx-breathe 2.4s ease-in-out infinite;
+}
+
+/* mobile sidebar opener (hidden unless the shell sets display when narrow) */
+.fx-menubtn {
+  display: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--fx-edge);
+  background: transparent;
+  color: var(--fx-txt);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+
+.fx-menubtn:hover {
+  border-color: var(--fx-accent);
+  color: var(--fx-accent);
+}
+
+/* tab strip */
+.fx-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+  background: var(--fx-panel);
+  border-bottom: 1px solid var(--fx-edge);
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* A1：overflow-x:auto 使纵轴 visible 按 CSS Overflow 规范计算为 auto，
+     tab 条成为隐式双轴滚动容器——竖向拖动在手机上经滚动链上抛触发
+     document 橡皮筋。显式 overflow-y:hidden 消除幽灵纵轴，
+     overscroll-behavior:none 掐断横滚到顶/底后的链路（FXH 2026-11-15） */
+  overscroll-behavior: none;
+  scrollbar-width: thin;
+  flex: none;
+}
+
+.fx-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+  color: var(--fx-sub);
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+  min-height: 24px;
+}
+
+.fx-tab:hover {
+  color: var(--fx-txt);
+  background: color-mix(in srgb, var(--fx-accent) 7%, transparent);
+}
+
+.fx-tab[aria-selected="true"] {
+  color: var(--fx-txt);
+  background: var(--fx-bg);
+  border-color: var(--fx-edge);
+  position: relative;
+  top: 1px;
+}
+
+/* provider badge: first segment of the page id, mono lowercase — B lucian
+ * pill form (999px, weight 650) */
+.fx-badge {
+  font-family: var(--fx-mono);
+  font-size: 9.5px;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-weight: 650;
+  background: var(--fx-raise);
+  color: var(--fx-sub);
+  text-transform: lowercase;
+  letter-spacing: 0.3px;
+}
+
+.fx-tab[aria-selected="true"] .fx-badge {
+  background: color-mix(in srgb, var(--fx-accent) 16%, transparent);
+  color: var(--fx-accent);
+}
+
+.fx-content {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+
+.fx-page {
+  display: block;
+  /* 满高嵌入契约（壳侧半边，FXH 滚动条批 2026-11-03）：把内容区高度传给
+   * 挂载进来的页面元素——步骤 1 真机诊断实证高度链断在此处（.fx-page 无
+   * height → 页面元素 :host{height:100%} 退化为 auto → 外层滚动）。页面
+   * 元素自身的滚动由壳挂载时设的 inline overflow 承担（fumiha-hub.js
+   * _mount()），溢出兜底仍留给 .fx-content（加载卡/空态卡不超高，无条）。
+   * 双语义收口（FXH R1 #3）：.fx-page 同时被壳包装层与 FumihaLighting 页内
+   * 包装层（page-lux.js/page-anl.js）使用——本块随全文件与 FumihaLighting
+   * 副本逐字同步（见 .cx-note 块的同步清单），hub/独立两模式几何保持一致。 */
+  height: 100%;
+}
+
+/* page wrapper inside pages: centered column like the two existing panels */
+.fx-body {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 16px 64px;
+}
+
+/* --------------------------------------------------------------------------
+   Shared components (cx-*) — pages build everything from these
+   -------------------------------------------------------------------------- */
+
+/* B lucian outlined card: 16px radius, 1px 14% ink border, no shadow */
+.fx-card {
+  background: var(--fx-panel);
+  border: 1px solid color-mix(in srgb, var(--fx-txt) 14%, transparent);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.fx-card > h2 {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 0 0 10px;
+  color: var(--fx-txt);
+}
+
+.fx-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+/* big number + label */
+.cx-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cx-metric .v {
+  font-family: var(--fx-mono);
+  font-size: 26px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.cx-metric .l {
+  font-size: 12px;
+  color: var(--fx-sub);
+}
+
+/* status chip row: lamp + label pills */
+.cx-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--fx-edge);
+  background: var(--fx-raise);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--fx-txt);
+}
+
+.cx-chip.tone-ok { color: var(--fx-ok); border-color: color-mix(in srgb, var(--fx-ok) 40%, transparent); }
+.cx-chip.tone-warn { color: var(--fx-warn); border-color: color-mix(in srgb, var(--fx-warn) 40%, transparent); }
+.cx-chip.tone-err { color: var(--fx-err-text); border-color: color-mix(in srgb, var(--fx-err) 40%, transparent); }
+
+/* tables: sticky header, mono numerics */
+.cx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.cx-table th {
+  text-align: left;
+  color: var(--fx-sub);
+  font-weight: 500;
+  font-size: 11px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--fx-edge);
+  position: sticky;
+  top: 0;
+  background: var(--fx-panel);
+  z-index: 1;
+}
+
+.cx-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--fx-edge);
+  vertical-align: top;
+}
+
+.cx-table tr:last-child td {
+  border-bottom: none;
+}
+
+.cx-table .num {
+  font-family: var(--fx-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* progress bar */
+.cx-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fx-raise);
+  overflow: hidden;
+}
+
+.cx-bar .fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--fx-accent);
+  transition: width 0.3s ease;
+}
+
+.cx-bar.tone-ok .fill { background: var(--fx-ok); }
+.cx-bar.tone-warn .fill { background: var(--fx-warn); }
+.cx-bar.tone-err .fill { background: var(--fx-err); }
+
+/* B lucian continuous legend: gradient swatch + caption row (trip-count
+ * heatmap depth scale and any other continuous scale — replaces the old
+ * four-step discrete legend). Scale = color-mix(accent→ink) filled by JS
+ * via inline style; the class only fixes geometry. */
+.cx-legend-grad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--fx-sub);
+}
+
+.cx-legend-grad .swatch {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--fx-accent) 10%, var(--fx-panel)),
+    var(--fx-accent));
+}
+
+/* buttons */
+.cx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-edge);
+  background: var(--fx-panel);
+  color: var(--fx-txt);
+  font: inherit;
+  cursor: pointer;
+  min-height: 24px;
+}
+
+.cx-btn:hover:not(:disabled) {
+  border-color: var(--fx-accent);
+  color: var(--fx-accent);
+}
+
+.cx-btn.primary {
+  background: var(--fx-accent);
+  border-color: var(--fx-accent);
+  color: #ffffff;
+}
+
+.cx-btn.primary:hover:not(:disabled) {
+  color: #ffffff;
+  filter: brightness(1.08);
+}
+
+.cx-btn.danger {
+  color: var(--fx-err-text);
+  border-color: color-mix(in srgb, var(--fx-err) 45%, transparent);
+}
+
+.cx-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* callout note（V1.7.1 用户反馈跨仓同步 @ 2026-10-24：说明文字 10px、删 accent 蓝色竖条；
+ * warn/err 语义色条不是用户投诉面，改由变体自带完整 border-left 保渲染；
+ * ANL-F-154：告警文案比正文更小是降级——warn/err 单独回到 11.5px；基础
+ * 圆角归一 8px（竖条删除后 0 8px 8px 0 的左直角残留不是用户投诉面）。
+ * 本文件与 FumihaLighting/custom_components/fumiha_lighting/static/tokens.css 的
+ * .cx-note/.fx-page/.fx-dialog::backdrop 块保持逐字一致——改任一侧必须同步另一侧并 bump 双仓版本；
+ * .fx-page 的双语义与全文件逐字同步说明见文件头注（FXH R1 #3）） */
+.cx-note {
+  background: var(--fx-raise);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+
+.cx-note.warn { border-left: 3px solid var(--fx-warn); font-size: 11.5px; }
+.cx-note.err { border-left: 3px solid var(--fx-err); font-size: 11.5px; }
+
+/* key-value grid */
+.cx-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.cx-kv dt {
+  color: var(--fx-sub);
+  font-size: 12px;
+}
+
+.cx-kv dd {
+  margin: 0;
+  font-family: var(--fx-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+}
+
+/* mono log block */
+.cx-log {
+  font-family: var(--fx-mono);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+/* small mono pill (provider marks, versions) — B lucian pill form */
+.cx-tag {
+  font-family: var(--fx-mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 650;
+  background: var(--fx-raise);
+  color: var(--fx-sub);
+}
+
+/* text/number input (pages build forms from these) */
+.cx-input {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-edge);
+  background: var(--fx-panel);
+  color: var(--fx-txt);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  min-height: 24px;
+  width: 110px;
+}
+
+.cx-input:focus-visible {
+  outline: 2px solid var(--fx-accent);
+  outline-offset: 1px;
+}
+
+/* --------------------------------------------------------------------------
+   Feedback: toast, error card, empty state
+   -------------------------------------------------------------------------- */
+
+.fx-toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--fx-panel);
+  border: 1px solid var(--fx-ok);
+  color: var(--fx-txt);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 12.5px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  z-index: 20;
+  max-width: min(80vw, 560px);
+}
+
+.fx-toast.err {
+  border-color: var(--fx-err);
+  color: var(--fx-err-text);
+}
+
+.fx-error {
+  border: 1px solid var(--fx-err);
+  background: var(--fx-panel);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.fx-error .msg {
+  color: var(--fx-err-text);
+  font-family: var(--fx-mono);
+  font-size: 12px;
+  word-break: break-word;
+  margin: 6px 0 12px;
+}
+
+.fx-empty {
+  color: var(--fx-sub);
+  text-align: center;
+  padding: 48px 16px;
+  font-size: 13px;
+}
+
+/* native <dialog> used by kit.confirmDialog — must live here so production
+ * pages get the same look as the dev harness (FXH-F-009) */
+.fx-dialog {
+  border: 1px solid var(--fx-edge);
+  border-radius: 10px;
+  padding: 16px 18px;
+  background: var(--fx-panel);
+  color: var(--fx-txt);
+  min-width: 280px;
+  max-width: 90vw;
+}
+
+.fx-dialog::backdrop {
+  /* 感知校准（V1.7.1 用户反馈）：0.35 被感知约 50% 压暗——黑 scrim 是
+   * HA 原生 dialog 惯例（保持），仅降数值 */
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   a11y
+   -------------------------------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--fx-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

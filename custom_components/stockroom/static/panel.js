@@ -426,9 +426,17 @@ class StockroomPanel extends HTMLElement {
   connectedCallback() {
     const root = this.shadowRoot;
     root.innerHTML = "";
+    // Shared design system (B 批期 3) first, page styles after: prefer the
+    // hub shell's versioned tokens when mounted as a shell tab, the vendored
+    // copy in standalone mode (FumihaLighting page pattern). tokens.css is a
+    // verbatim multi-repo sync file — keep the copies in lockstep.
+    const tokensHref =
+      (window.FUMIHA && window.FUMIHA.tokensHref) ||
+      `${STATIC_BASE}/tokens.css${MODULE_QUERY}`;
     root.append(
+      el("link", { rel: "stylesheet", href: tokensHref }),
       el("link", { rel: "stylesheet", href: `${STATIC_BASE}/style.css${MODULE_QUERY}` }),
-      el("div", { class: "srp-root" })
+      el("div", { class: "fx-body" })
     );
     this._refresh();
     this._timer = setInterval(() => {
@@ -525,7 +533,7 @@ class StockroomPanel extends HTMLElement {
 
   _render() {
     const root = this.shadowRoot;
-    const container = root.querySelector(".srp-root");
+    const container = root.querySelector(".fx-body");
     if (!container) return;
     // 识别原文展开态采集（SR-F-125）：open 属性随用户点击同步翻转
     // （异步派发的只是 toggle 事件），清空 DOM 前按 data-id 收走当前
@@ -540,15 +548,17 @@ class StockroomPanel extends HTMLElement {
     container.innerHTML = "";
     container.append(this._renderTopbar());
     if (this._error) {
-      container.append(el("div", { class: "srp-error-banner", text: this._error }));
+      container.append(
+        el("div", { class: "fx-error" }, el("div", { class: "msg", text: this._error }))
+      );
     }
     if (this._loading) {
-      container.append(el("div", { class: "srp-hint", text: t("loading") }));
+      container.append(el("div", { class: "fx-empty", text: t("loading") }));
       return;
     }
     if (!this._data) return;
     if (!this._data.warehouses.length) {
-      container.append(el("div", { class: "srp-hint", text: t("noWarehouse") }));
+      container.append(el("div", { class: "fx-empty", text: t("noWarehouse") }));
       return;
     }
     if (this._view === "inventory") this._renderInventory(container);
@@ -628,9 +638,9 @@ class StockroomPanel extends HTMLElement {
     const summaryRow = el(
       "div",
       { class: "srp-summary" },
-      el("span", { text: `${t("total")}: ${summary.total ?? 0}` }),
+      el("span", { class: "cx-chip", text: `${t("total")}: ${summary.total ?? 0}` }),
       el("span", {
-        class: summary.low_stock ? "srp-low-flag" : undefined,
+        class: summary.low_stock ? "cx-chip tone-err" : "cx-chip",
         text: `${t("lowStock")}: ${summary.low_stock ?? 0}`,
       })
     );
@@ -643,7 +653,7 @@ class StockroomPanel extends HTMLElement {
       el(
         "button",
         {
-          class: "srp-btn primary",
+          class: "cx-btn primary",
           onclick: () => this._openItemDialog(null),
         },
         el("ha-icon", { icon: "mdi:plus" }),
@@ -658,7 +668,7 @@ class StockroomPanel extends HTMLElement {
 
     const itemIds = Object.keys(wh.items || {});
     if (!itemIds.length) {
-      container.append(el("div", { class: "srp-hint", text: t("emptyWarehouse") }));
+      container.append(el("div", { class: "fx-empty", text: t("emptyWarehouse") }));
       return;
     }
     const grid = el("div", { class: "srp-grid" });
@@ -700,14 +710,14 @@ class StockroomPanel extends HTMLElement {
             el(
               "button",
               {
-                class: "srp-btn small primary",
+                class: "cx-btn small primary",
                 onclick: () => this._bindSpool(wh, tray, "create"),
               },
               t("spoolCreate")
             ),
             el(
               "button",
-              { class: "srp-btn small", onclick: () => this._bindSpool(wh, tray, "bind") },
+              { class: "cx-btn small", onclick: () => this._bindSpool(wh, tray, "bind") },
               t("spoolBind")
             )
           );
@@ -737,7 +747,7 @@ class StockroomPanel extends HTMLElement {
               el(
                 "button",
                 {
-                  class: "srp-btn small",
+                  class: "cx-btn small",
                   onclick: async () => {
                     try {
                       // type/color only when the spool actually carries
@@ -767,7 +777,7 @@ class StockroomPanel extends HTMLElement {
     }
     return el(
       "div",
-      { class: "srp-card srp-spool-block" },
+      { class: "fx-card srp-spool-block" },
       el(
         "div",
         { class: "srp-group-head" },
@@ -794,10 +804,10 @@ class StockroomPanel extends HTMLElement {
     })();
     const children = isCreate
       ? [
-          el("div", { class: "srp-hint", text: t("spoolAutoNote") }),
+          el("div", { class: "cx-note", text: t("spoolAutoNote") }),
           this._field(t("name"), nameInput),
         ]
-      : [el("div", { class: "srp-hint", text: t("spoolBindNote") }), this._field(t("itemLabel"), itemSelect)];
+      : [el("div", { class: "cx-note", text: t("spoolBindNote") }), this._field(t("itemLabel"), itemSelect)];
     const label = t("spoolLabel", { ams: tray.ams_no, n: tray.tray_no });
     this._openDialog((dialog) => {
       this._dialogFrame(
@@ -841,17 +851,17 @@ class StockroomPanel extends HTMLElement {
     const actionBtn = (icon, key, handler) =>
       el(
         "button",
-        { class: "srp-btn small", onclick: handler },
+        { class: "cx-btn small", onclick: handler },
         el("ha-icon", { icon }),
         t(key)
       );
 
     return el(
       "div",
-      { class: `srp-card srp-item-card${this._isLow(item) ? " low" : ""}` },
+      { class: `fx-card srp-item-card${this._isLow(item) ? " low" : ""}` },
       this._isLow(item)
         ? el("span", {
-            class: "srp-low-badge",
+            class: "cx-chip tone-err srp-low-badge",
             text: t("lowStockBadge") +
               (item.unit
                 ? t("thresholdBadge", {
@@ -871,9 +881,9 @@ class StockroomPanel extends HTMLElement {
       ),
       el(
         "div",
-        { class: "srp-item-qty" },
-        fmtQty(item.quantity),
-        el("small", { text: item.unit || "" })
+        { class: "cx-metric" },
+        el("span", { class: "v", text: fmtQty(item.quantity) }),
+        item.unit ? el("span", { class: "l", text: item.unit }) : null
       ),
       el("div", {
         class: "srp-item-meta",
@@ -898,7 +908,7 @@ class StockroomPanel extends HTMLElement {
                 "button",
                 {
                   class:
-                    "srp-btn small" +
+                    "cx-btn small" +
                     (this._hasPrintParams(item) ? " srp-params-set" : ""),
                   onclick: () => this._openParamsDialog(item),
                 },
@@ -933,7 +943,7 @@ class StockroomPanel extends HTMLElement {
       el(
         "button",
         {
-          class: "srp-btn primary",
+          class: "cx-btn primary",
           onclick: () => this._openGroupDialog(null),
         },
         el("ha-icon", { icon: "mdi:plus" }),
@@ -942,7 +952,7 @@ class StockroomPanel extends HTMLElement {
     );
     container.append(head);
     if (!groups.length) {
-      container.append(el("div", { class: "srp-hint", text: t("slotsEmpty") }));
+      container.append(el("div", { class: "fx-empty", text: t("slotsEmpty") }));
       return;
     }
     for (const group of groups) container.append(this._renderGroupCard(wh, group));
@@ -960,13 +970,13 @@ class StockroomPanel extends HTMLElement {
 
     return el(
       "div",
-      { class: "srp-card srp-group-card" },
+      { class: "fx-card srp-group-card" },
       el(
         "div",
         { class: "srp-group-head" },
         el("span", { class: "srp-group-name", text: group.name }),
         el("span", {
-          class: `srp-mode-badge${tracked ? "" : " manual"}`,
+          class: `cx-chip${tracked ? " srp-accent" : ""}`,
           text: tracked ? group.source_entity : t("manualGroup"),
           title: tracked ? group.source_entity : "",
         }),
@@ -975,13 +985,13 @@ class StockroomPanel extends HTMLElement {
           { class: "srp-group-actions" },
           el(
             "button",
-            { class: "srp-btn small", onclick: () => this._openGroupDialog(group) },
+            { class: "cx-btn small", onclick: () => this._openGroupDialog(group) },
             el("ha-icon", { icon: "mdi:pencil" }),
             t("edit")
           ),
           el(
             "button",
-            { class: "srp-btn small danger", onclick: () => this._confirmRemoveGroup(group) },
+            { class: "cx-btn small danger", onclick: () => this._confirmRemoveGroup(group) },
             el("ha-icon", { icon: "mdi:delete-outline" }),
             t("remove")
           )
@@ -1000,7 +1010,7 @@ class StockroomPanel extends HTMLElement {
     const changeBtn = el(
       "button",
       {
-        class: "srp-btn small primary",
+        class: "cx-btn small primary",
         disabled: item ? undefined : "disabled",
         title: item ? undefined : t("noBoundItem"),
         onclick: () => this._changeFilter(group, slot, item),
@@ -1015,15 +1025,17 @@ class StockroomPanel extends HTMLElement {
       el(
         "div",
         { class: "srp-slot-head" },
-        el("span", { class: "srp-level-badge", text: t("levelN", { n: slot.level }) }),
+        el("span", { class: "cx-tag", text: t("levelN", { n: slot.level }) }),
         life?.expired
           ? el("ha-icon", { icon: "mdi:alert-circle", style: "color:var(--error-color,#db4437)" })
           : null
       ),
-      el("div", {
-        class: `srp-life ${life ? lifeClass(lifePct) : "none"}`,
-        text: life ? fmtLife(lifePct) : "—",
-      }),
+      el("div", { class: "cx-metric" },
+        el("span", {
+          class: `v srp-life ${life ? lifeClass(lifePct) : "none"}`,
+          text: life ? fmtLife(lifePct) : "—",
+        })
+      ),
       el("div", {
         class: "srp-slot-item",
         text: item ? item.name : t("slotUnbound"),
@@ -1080,8 +1092,8 @@ class StockroomPanel extends HTMLElement {
       container.append(
         el(
           "div",
-          { class: "srp-card srp-scan-setup" },
-          el("div", { class: "srp-hint", text: t("scanNotEnabled") })
+          { class: "fx-card srp-scan-setup" },
+          el("div", { class: "cx-note warn", text: t("scanNotEnabled") })
         )
       );
       return;
@@ -1127,20 +1139,20 @@ class StockroomPanel extends HTMLElement {
     });
     const pickBtn = el(
       "button",
-      { class: "srp-btn primary", onclick: () => cameraInput.click() },
+      { class: "cx-btn primary", onclick: () => cameraInput.click() },
       el("ha-icon", { icon: "mdi:camera" }),
       t("scanCamera")
     );
     const uploadBtn = el(
       "button",
-      { class: "srp-btn primary", onclick: () => uploadInput.click() },
+      { class: "cx-btn primary", onclick: () => uploadInput.click() },
       el("ha-icon", { icon: "mdi:tray-arrow-up" }),
       t("scanUpload")
     );
     const recognizeBtn = el(
       "button",
       {
-        class: "srp-btn primary",
+        class: "cx-btn primary",
         style: "display:none",
         onclick: async () => {
           if (!this._scanImage) return;
@@ -1187,7 +1199,7 @@ class StockroomPanel extends HTMLElement {
     container.append(
       el(
         "div",
-        { class: "srp-card srp-scan-upload" },
+        { class: "fx-card srp-scan-upload" },
         el("div", { class: "srp-scan-actions" }, pickBtn, uploadBtn, cameraInput, uploadInput),
         previewWrap,
         el("div", { class: "srp-hint", text: t("scanFormatHint") })
@@ -1205,7 +1217,7 @@ class StockroomPanel extends HTMLElement {
         list.append(
           el(
             "div",
-            { class: "srp-card srp-scan-item" },
+            { class: "fx-card srp-scan-item" },
             el(
               "div",
               { class: "srp-scan-item-main" },
@@ -1246,7 +1258,7 @@ class StockroomPanel extends HTMLElement {
               el(
                 "button",
                 {
-                  class: "srp-btn small primary",
+                  class: "cx-btn small primary",
                   onclick: async () => {
                     try {
                       await this._svc("stockroom", "scan_confirm", {
@@ -1266,7 +1278,7 @@ class StockroomPanel extends HTMLElement {
               el(
                 "button",
                 {
-                  class: "srp-btn small",
+                  class: "cx-btn small",
                   onclick: () => this._openScanEditDialog(suggestion),
                 },
                 t("edit")
@@ -1274,7 +1286,7 @@ class StockroomPanel extends HTMLElement {
               el(
                 "button",
                 {
-                  class: "srp-btn small danger",
+                  class: "cx-btn small danger",
                   onclick: async () => {
                     try {
                       await this._svc("stockroom", "scan_dismiss", {
@@ -1341,7 +1353,7 @@ class StockroomPanel extends HTMLElement {
 
     const records = this._history?.records || [];
     if (!records.length) {
-      container.append(el("div", { class: "srp-hint", text: t("historyEmpty") }));
+      container.append(el("div", { class: "fx-empty", text: t("historyEmpty") }));
       return;
     }
 
@@ -1351,12 +1363,13 @@ class StockroomPanel extends HTMLElement {
         el(
           "tr",
           {},
-          el("td", { text: fmtTime(record.ts) }),
+          el("td", { class: "num", text: fmtTime(record.ts) }),
           el("td", { text: record.warehouse_name || record.warehouse || "" }),
           el("td", { text: record.group_name || record.group_id || "" }),
           el("td", { text: String(record.level ?? "") }),
           el("td", { text: record.item_name || record.item_id || "—" }),
           el("td", {
+            class: "num",
             text:
               record.life_pct === null || record.life_pct === undefined
                 ? "—"
@@ -1366,7 +1379,7 @@ class StockroomPanel extends HTMLElement {
             "td",
             {},
             el("span", {
-              class: `srp-mode-tag ${record.mode === "flt" ? "flt" : "manual"}`,
+              class: `cx-tag${record.mode === "flt" ? " srp-accent" : ""}`,
               text: record.mode === "flt" ? t("modeFlt") : t("modeManual"),
             })
           )
@@ -1375,24 +1388,28 @@ class StockroomPanel extends HTMLElement {
     }
     container.append(
       el(
-        "table",
-        { class: "srp-table" },
+        "div",
+        { class: "fx-card srp-history-card" },
         el(
-          "thead",
-          {},
+          "table",
+          { class: "cx-table" },
           el(
-            "tr",
+            "thead",
             {},
-            el("th", { text: t("hTime") }),
-            el("th", { text: t("hWarehouse") }),
-            el("th", { text: t("hGroup") }),
-            el("th", { text: t("hLevel") }),
-            el("th", { text: t("hItem") }),
-            el("th", { text: t("hLife") }),
-            el("th", { text: t("hMode") })
-          )
-        ),
-        tbody
+            el(
+              "tr",
+              {},
+              el("th", { text: t("hTime") }),
+              el("th", { text: t("hWarehouse") }),
+              el("th", { text: t("hGroup") }),
+              el("th", { text: t("hLevel") }),
+              el("th", { text: t("hItem") }),
+              el("th", { text: t("hLife") }),
+              el("th", { text: t("hMode") })
+            )
+          ),
+          tbody
+        )
       )
     );
   }
@@ -1401,7 +1418,7 @@ class StockroomPanel extends HTMLElement {
 
   _openDialog(build) {
     this._closeDialog();
-    const dialog = el("dialog", { class: "srp-dialog" });
+    const dialog = el("dialog", { class: "fx-dialog srp-dialog" });
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
       this._closeDialog();
@@ -1424,13 +1441,13 @@ class StockroomPanel extends HTMLElement {
     const body = el("div", { class: "srp-dialog-body" }, el("h3", { text: title }), ...bodyChildren);
     const cancelBtn = el(
       "button",
-      { class: "srp-btn", onclick: () => this._closeDialog() },
+      { class: "cx-btn", onclick: () => this._closeDialog() },
       t("cancel")
     );
     const okBtn = el(
       "button",
       {
-        class: "srp-btn primary",
+        class: "cx-btn primary",
         onclick: async () => {
           try {
             const done = await onOk();
@@ -1949,7 +1966,7 @@ class StockroomPanel extends HTMLElement {
         const removeBtn = el(
           "button",
           {
-            class: "srp-btn small danger",
+            class: "cx-btn small danger",
             onclick: () => {
               state.levels.splice(index, 1);
               state.levels.forEach((s, i) => {
@@ -1967,7 +1984,7 @@ class StockroomPanel extends HTMLElement {
             el(
               "div",
               { class: "srp-slot-bind-row" },
-              el("span", { class: "srp-level-badge", text: t("levelN", { n: slot.level }) }),
+              el("span", { class: "cx-tag", text: t("levelN", { n: slot.level }) }),
               item
             ),
             el(
@@ -1992,7 +2009,7 @@ class StockroomPanel extends HTMLElement {
     const addLevelBtn = el(
       "button",
       {
-        class: "srp-btn small",
+        class: "cx-btn small",
         onclick: () => {
           if (state.levels.length >= 8) return;
           state.levels.push({
@@ -2072,9 +2089,9 @@ class StockroomPanel extends HTMLElement {
   // ---------------- toast ----------------
 
   _toast(message, isError = false) {
-    const existing = this.shadowRoot.querySelector(".srp-toast");
+    const existing = this.shadowRoot.querySelector(".fx-toast");
     if (existing) existing.remove();
-    const toast = el("div", { class: `srp-toast${isError ? " error" : ""}`, text: message });
+    const toast = el("div", { class: `fx-toast${isError ? " err" : ""}`, text: message });
     this.shadowRoot.append(toast);
     setTimeout(() => toast.remove(), isError ? 5000 : 3000);
   }

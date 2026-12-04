@@ -130,6 +130,7 @@ const I18N = {
     scanRecognize: "识别",
     scanTooLarge: "图片超过 11MB 上限",
     scanQueued: "识别完成，{n} 条建议已入待确认队列",
+    scanReadFailed: "图片读取失败，请重试",
     scanFormatHint: "支持 JPEG/PNG/GIF/WebP，最大 11MB；拍标签/包装最可靠",
     scanPendingTitle: "待确认建议",
     scanPendingEmpty: "队列为空",
@@ -261,6 +262,7 @@ const I18N = {
     scanRecognize: "Recognize",
     scanTooLarge: "Image exceeds the 11MB limit",
     scanQueued: "Recognized — {n} suggestion(s) queued",
+    scanReadFailed: "Failed to read the image; please retry.",
     scanFormatHint: "JPEG/PNG/GIF/WebP up to 11MB; labels and packaging work best",
     scanPendingTitle: "Pending suggestions",
     scanPendingEmpty: "Queue is empty",
@@ -1119,6 +1121,7 @@ class StockroomPanel extends HTMLElement {
         this._scanImage = String(reader.result);
         this._render();
       };
+      reader.onerror = () => this._toast(t("scanReadFailed"), true);
       reader.readAsDataURL(file);
     };
     const cameraInput = el("input", {
@@ -1452,11 +1455,14 @@ class StockroomPanel extends HTMLElement {
       {
         class: "cx-btn primary",
         onclick: async () => {
+          okBtn.disabled = "disabled";
           try {
             const done = await onOk();
             if (done !== false) this._closeDialog();
           } catch (err) {
             this._toast(String(err.message || err), true);
+          } finally {
+            okBtn.disabled = undefined;
           }
         },
       },
